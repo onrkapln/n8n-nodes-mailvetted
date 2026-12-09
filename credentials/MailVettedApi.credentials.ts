@@ -48,7 +48,7 @@ export class MailVettedApi implements ICredentialType {
 		request: {
 			baseURL: '={{$credentials.baseUrl.replace(/\\/+$/, "")}}/api/v1',
 			url: '/account',
-			headers: { 'X-Client': 'n8n/1.0.0' },
+			headers: { 'X-Client': 'n8n/1.0.1' },
 		},
 	};
 }
