@@ -1,0 +1,56 @@
+{
+  "name": "n8n-nodes-mailvetted",
+  "version": "1.0.0",
+  "description": "n8n community node for MailVetted: verify emails, find work emails and run bulk verification.",
+  "keywords": [
+    "n8n-community-node-package",
+    "email verification",
+    "email validation",
+    "email finder",
+    "mailvetted"
+  ],
+  "license": "MIT",
+  "homepage": "https://mailvetted.com/integrations/n8n",
+  "author": {
+    "name": "MailVetted",
+    "email": "support@mailvetted.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onrkapln/n8n-nodes-mailvetted.git"
+  },
+  "engines": {
+    "node": ">=20.15"
+  },
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/copy-icons.js",
+    "test": "jest",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/MailVettedApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/MailVetted/MailVetted.node.js",
+      "dist/nodes/MailVetted/MailVettedTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.0.0",
+    "jest": "^30.5.2",
+    "n8n-workflow": "^3.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "~5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "node": "n8n-nodes-mailvetted.mailVetted",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Marketing", "Sales"],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://mailvetted.com/integrations/n8n" }],
+    "primaryDocumentation": [{ "url": "https://mailvetted.com/docs/api" }]
+  }
+}
