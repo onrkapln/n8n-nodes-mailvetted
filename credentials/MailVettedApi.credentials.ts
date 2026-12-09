@@ -11,7 +11,7 @@ export class MailVettedApi implements ICredentialType {
 
 	displayName = 'MailVetted API';
 
-	icon: Icon = 'file:mailvetted.svg';
+	icon: Icon = { light: 'file:mailvetted.svg', dark: 'file:mailvetted.dark.svg' };
 
 	documentationUrl = 'https://mailvetted.com/docs/api';
 
@@ -48,7 +48,7 @@ export class MailVettedApi implements ICredentialType {
 		request: {
 			baseURL: '={{$credentials.baseUrl.replace(/\\/+$/, "")}}/api/v1',
 			url: '/account',
-			headers: { 'X-Client': 'n8n/1.0.1' },
+			headers: { 'X-Client': 'n8n/1.0.2' },
 		},
 	};
 }

@@ -7,7 +7,7 @@ export class MailVettedTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'MailVetted Trigger',
 		name: 'mailVettedTrigger',
-		icon: 'file:mailvetted.svg',
+		icon: { light: 'file:mailvetted.svg', dark: 'file:mailvetted.dark.svg' },
 		group: ['trigger'],
 		version: 1,
 		description: 'Starts the workflow when a MailVetted bulk verification finishes',

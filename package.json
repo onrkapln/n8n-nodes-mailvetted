@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-mailvetted",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "n8n community node for MailVetted: verify emails, find work emails and run bulk verification.",
   "keywords": [
     "n8n-community-node-package",

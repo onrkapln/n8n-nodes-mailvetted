@@ -2,7 +2,7 @@
   "node": "n8n-nodes-mailvetted.mailVettedTrigger",
   "nodeVersion": "1.0",
   "codexVersion": "1.0",
-  "categories": ["Marketing", "Sales"],
+  "categories": ["Marketing & Content", "Sales"],
   "resources": {
     "credentialDocumentation": [{ "url": "https://mailvetted.com/integrations/n8n" }],
     "primaryDocumentation": [{ "url": "https://mailvetted.com/docs/api" }]

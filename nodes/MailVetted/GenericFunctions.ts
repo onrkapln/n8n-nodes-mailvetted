@@ -10,7 +10,7 @@ import type {
 import { NodeApiError } from 'n8n-workflow';
 
 // package.json sürümüyle aynı olmalı (test kontrol eder). Sunucu bu başlıkla isteği "n8n" kaynağı olarak kaydeder.
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 export const CLIENT_HEADER = `n8n/${VERSION}`;
 export const DEFAULT_BASE_URL = 'https://mailvetted.com';
 

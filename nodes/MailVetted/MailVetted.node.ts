@@ -6,8 +6,9 @@ import type {
 	INodePropertyOptions,
 	INodeType,
 	INodeTypeDescription,
+	JsonObject,
 } from 'n8n-workflow';
-import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import { apiRequest, splitEmails } from './GenericFunctions';
 
@@ -15,7 +16,7 @@ export class MailVetted implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'MailVetted',
 		name: 'mailVetted',
-		icon: 'file:mailvetted.svg',
+		icon: { light: 'file:mailvetted.svg', dark: 'file:mailvetted.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -152,7 +153,7 @@ export class MailVetted implements INodeType {
 				default: '',
 				displayOptions: { show: { resource: ['batch'], operation: ['get'] } },
 				description:
-					'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>. Usually mapped from the MailVetted Trigger or the Start operation.',
+					'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 			},
 			{
 				displayName: 'Split Into Items',
@@ -192,7 +193,11 @@ export class MailVetted implements INodeType {
 					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw error;
+				// İkisi de aynı türden hatayı olduğu gibi geri verir (n8n-workflow); diğerleri API hatası sayılır.
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 		return [out];
