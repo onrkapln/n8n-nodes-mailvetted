@@ -1,6 +1,6 @@
-# Bu dosya herkese açık "n8n-nodes-mailvetted" deposunda çalışır (ana depoda değil).
-# GitHub'da "v1.0.0" gibi bir sürüm etiketi (release) yayınlanınca testleri çalıştırır ve npm'e provenance ile yükler.
-# n8n doğrulanmış düğümler için GitHub Actions + provenance ile yayın istiyor.
+# Runs in the public "n8n-nodes-mailvetted" repository.
+# When a GitHub release such as "v1.0.0" is published, it runs the tests and publishes to npm with provenance,
+# as n8n requires for verified community nodes.
 name: Publish to npm
 on:
   release:
@@ -17,10 +17,10 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      # Trusted Publishing (anahtarsız yayın) npm 11.5.1+ ister; Node 22 eskisiyle geliyor.
+      # Trusted Publishing (token-free publishing) needs npm 11.5.1+; Node 22 ships with an older npm.
       - run: npm install -g npm@latest
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm test
-      # Anahtar yok: npm, Trusted Publishing ile bu deponun bu iş akışını tanır.
+      # No token: npm recognises this repository's workflow through Trusted Publishing.
       - run: npm publish --provenance --access public

@@ -1,4 +1,4 @@
-/* Birim testleri: n8n'in çalışma bağlamı sahte; HTTP çağrıları kaydedilir, ağ yok. */
+/* Unit tests: the n8n execution context is faked; HTTP calls are recorded, no network. */
 import * as fs from 'fs';
 import * as path from 'path';
 import type { IDataObject } from 'n8n-workflow';
@@ -51,7 +51,7 @@ describe('package', () => {
 		expect(CLIENT_HEADER).toBe(`n8n/${pkg.version}`);
 		expect(new MailVettedApi().test.request.headers).toEqual({ 'X-Client': CLIENT_HEADER });
 		expect(pkg.keywords).toContain('n8n-community-node-package');
-		expect(pkg.dependencies).toBeUndefined(); // doğrulanmış düğüm: çalışma bağımlılığı yok
+		expect(pkg.dependencies).toBeUndefined(); // verified node: no runtime dependencies
 	});
 
 	it('credential sends a bearer token and tests /account', () => {
@@ -106,15 +106,30 @@ describe('MailVetted node', () => {
 		expect(String(res[0][0].json.error)).toMatch(/Invalid API key/);
 	});
 
-	it('finds an email and requires name + company', async () => {
-		const ctx = context([{ resource: 'email', operation: 'find', fullName: 'Jane Doe', domain: '', additionalFields: { company: ' Example ' } }],
+	it('finds an email by full name and company name', async () => {
+		const ctx = context([{ resource: 'email', operation: 'find', nameMode: 'full', fullName: ' Jane Doe ', companyMode: 'name', company: ' Example ' }],
 			[ok({ status: 'valid', email: 'jane.doe@example.com' })]);
 		const res = await node.execute.call(ctx as never);
 		expect(res[0][0].json.email).toBe('jane.doe@example.com');
+		expect(ctx.calls[0].options.url).toBe('https://mailvetted.com/api/v1/find');
 		expect(ctx.calls[0].options.qs).toEqual({ full_name: 'Jane Doe', company: 'Example' });
-		await expect(node.execute.call(context([{ resource: 'email', operation: 'find', domain: 'x.com', additionalFields: {} }], []) as never))
+	});
+
+	it('finds an email by first/last name and domain (defaults: full name + domain)', async () => {
+		let ctx = context([{ resource: 'email', operation: 'find', nameMode: 'split', firstName: 'Jane', lastName: 'Doe', domain: 'example.com' }],
+			[ok({ status: 'valid', email: 'jane.doe@example.com' })]);
+		await node.execute.call(ctx as never);
+		expect(ctx.calls[0].options.qs).toEqual({ first_name: 'Jane', last_name: 'Doe', domain: 'example.com' });
+		ctx = context([{ resource: 'email', operation: 'find', fullName: 'Jane Doe', domain: 'example.com', company: 'ignored' }],
+			[ok({ status: 'valid' })]);
+		await node.execute.call(ctx as never);
+		expect(ctx.calls[0].options.qs).toEqual({ full_name: 'Jane Doe', domain: 'example.com' });
+	});
+
+	it('requires a name and a company for find', async () => {
+		await expect(node.execute.call(context([{ resource: 'email', operation: 'find', fullName: ' ', domain: 'x.com' }], []) as never))
 			.rejects.toThrow(/name/);
-		await expect(node.execute.call(context([{ resource: 'email', operation: 'find', fullName: 'Jane', additionalFields: {} }], []) as never))
+		await expect(node.execute.call(context([{ resource: 'email', operation: 'find', fullName: 'Jane', domain: '' }], []) as never))
 			.rejects.toThrow(/domain/);
 	});
 
@@ -131,12 +146,12 @@ describe('MailVetted node', () => {
 
 	it('gets batch results split into items or as one item', async () => {
 		const batch = { id: 7, status: 'completed', catch_all_final: true, emails: [{ email: 'a@x.com', state: 'deliverable' }, { email: 'b@x.com', state: 'risky' }] };
-		let ctx = context([{ resource: 'batch', operation: 'get', batchId: '7', split: true }], [ok(batch)]);
+		let ctx = context([{ resource: 'batch', operation: 'get', batchId: '7' }], [ok(batch)]);
 		let res = await node.execute.call(ctx as never);
 		expect(ctx.calls[0].options.url).toBe('https://mailvetted.com/api/v1/batch/7');
 		expect(res[0].map((r) => r.json.email)).toEqual(['a@x.com', 'b@x.com']);
 		expect(res[0][1].json).toMatchObject({ batch_id: 7, batch_status: 'completed', state: 'risky' });
-		ctx = context([{ resource: 'batch', operation: 'get', batchId: 7, split: false }], [ok(batch)]);
+		ctx = context([{ resource: 'batch', operation: 'get', batchId: 7, options: { split: false } }], [ok(batch)]);
 		res = await node.execute.call(ctx as never);
 		expect(res[0]).toHaveLength(1);
 		expect((res[0][0].json.emails as IDataObject[]).length).toBe(2);
@@ -156,11 +171,11 @@ describe('MailVetted trigger', () => {
 	it('polls completed batches, skips history on first run and non-final ones', async () => {
 		const staticData: IDataObject = {};
 		let ctx = context([], [list([[2, true], [1, true]])], { staticData });
-		expect(await trigger.poll.call(ctx as never)).toBeNull();               // ilk çalışma: geçmiş tetiklemez
+		expect(await trigger.poll.call(ctx as never)).toBeNull();               // first run: history does not trigger
 		expect(ctx.calls[0].options.qs).toEqual({ status: 'completed', limit: 100 });
 		ctx = context([], [list([[4, false], [3, true], [2, true], [1, true]])], { staticData });
 		let res = await trigger.poll.call(ctx as never);
-		expect(res![0].map((r) => r.json.id)).toEqual([3]);                     // 4: catch-all bitmedi
+		expect(res![0].map((r) => r.json.id)).toEqual([3]);                     // 4: catch-all check not final
 		ctx = context([], [list([[4, true], [3, true], [2, true], [1, true]])], { staticData });
 		res = await trigger.poll.call(ctx as never);
 		expect(res![0].map((r) => r.json.id)).toEqual([4]);

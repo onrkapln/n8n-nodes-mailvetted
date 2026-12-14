@@ -1,4 +1,4 @@
-// tsc sadece .ts derler; ikonları dist'e kopyalar (n8n "file:mailvetted.svg" ile okur).
+// tsc only compiles .ts files; copy the icons and codex files into dist (n8n loads them via "file:mailvetted.svg").
 const fs = require('fs');
 const path = require('path');
 for (const dir of ['credentials', 'nodes/MailVetted']) {

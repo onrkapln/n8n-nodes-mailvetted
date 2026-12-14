@@ -21,7 +21,7 @@ use one while building your workflow.
 | Resource | Operation | What it does | Credits |
 | --- | --- | --- | --- |
 | Email | Verify | Checks whether an address can receive mail: state (deliverable, undeliverable, risky, unknown), reason, 0-100 quality score, typo suggestion, disposable / role / catch-all flags | 1 ("unknown" is free) |
-| Email | Find | Finds and verifies a person's work email from their name and company domain (or company name) | Only when found |
+| Email | Find | Finds and verifies a person's work email from their full name (or first and last name) and company domain (or company name) | Only when found |
 | Bulk Verification | Start | Verifies up to 500 addresses in the background | 1 per address |
 | Bulk Verification | Get Results | Status and per-address results of a batch, one item per address (optional) | 0 |
 

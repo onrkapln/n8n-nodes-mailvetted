@@ -32,14 +32,14 @@ export class MailVettedTrigger implements INodeType {
 		const data = await apiRequest.call(this, 'GET', '/batches', { status: 'completed', limit: 100 });
 		const rows = finishedBatches((data.batches as IDataObject[]) || []);
 		if (this.getMode() === 'manual') {
-			// "Fetch Test Event": en son biten batch (yoksa hiç)
+			// "Fetch Test Event": the most recently finished batch (or nothing)
 			return rows.length ? [this.helpers.returnJsonArray([rows[0]])] : null;
 		}
 		const state = this.getWorkflowStaticData('node') as { seen?: number[] };
 		const first = !Array.isArray(state.seen);
 		const { fresh, seen } = pickNew(rows, state.seen || []);
 		state.seen = seen;
-		// İlk çalışmada geçmiş batch'ler için iş akışı başlamaz, sadece "görüldü" olarak kaydedilir.
+		// On the first run, past batches do not start the workflow; they are only recorded as seen.
 		if (first || !fresh.length) return null;
 		return [this.helpers.returnJsonArray(fresh.reverse())];
 	}

@@ -95,41 +95,80 @@ export class MailVetted implements INodeType {
 			},
 			// --- email: find
 			{
+				displayName: 'Search By Name',
+				name: 'nameMode',
+				type: 'options',
+				noDataExpression: true,
+				required: true,
+				options: [
+					{ name: 'Full Name', value: 'full' },
+					{ name: 'First and Last Name', value: 'split' },
+				],
+				default: 'full',
+				displayOptions: { show: { resource: ['email'], operation: ['find'] } },
+				description: 'How the person\'s name is given',
+			},
+			{
 				displayName: 'Full Name',
 				name: 'fullName',
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: 'Jane Doe',
+				displayOptions: { show: { resource: ['email'], operation: ['find'], nameMode: ['full'] } },
+				description: 'The person\'s full name',
+			},
+			{
+				displayName: 'First Name',
+				name: 'firstName',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'Jane',
+				displayOptions: { show: { resource: ['email'], operation: ['find'], nameMode: ['split'] } },
+			},
+			{
+				displayName: 'Last Name',
+				name: 'lastName',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'Doe',
+				displayOptions: { show: { resource: ['email'], operation: ['find'], nameMode: ['split'] } },
+			},
+			{
+				displayName: 'Search By Company',
+				name: 'companyMode',
+				type: 'options',
+				noDataExpression: true,
+				required: true,
+				options: [
+					{ name: 'Company Domain', value: 'domain' },
+					{ name: 'Company Name', value: 'name' },
+				],
+				default: 'domain',
 				displayOptions: { show: { resource: ['email'], operation: ['find'] } },
-				description: 'Or fill in First Name and Last Name under Additional Fields',
+				description: 'Whether to search by the company website domain or by the company name',
 			},
 			{
 				displayName: 'Company Domain',
 				name: 'domain',
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: 'example.com',
-				displayOptions: { show: { resource: ['email'], operation: ['find'] } },
-				description: 'Leave empty to search by company name',
+				displayOptions: { show: { resource: ['email'], operation: ['find'], companyMode: ['domain'] } },
+				description: 'The company website domain',
 			},
 			{
-				displayName: 'Additional Fields',
-				name: 'additionalFields',
-				type: 'collection',
-				placeholder: 'Add Field',
-				default: {},
-				displayOptions: { show: { resource: ['email'], operation: ['find'] } },
-				options: [
-					{ displayName: 'First Name', name: 'firstName', type: 'string', default: '' },
-					{ displayName: 'Last Name', name: 'lastName', type: 'string', default: '' },
-					{
-						displayName: 'Company Name',
-						name: 'company',
-						type: 'string',
-						default: '',
-						description: 'Used when the domain is not known',
-					},
-				],
+				displayName: 'Company Name',
+				name: 'company',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'Example Inc.',
+				displayOptions: { show: { resource: ['email'], operation: ['find'], companyMode: ['name'] } },
+				description: 'Used to look up the company domain',
 			},
 			// --- batch: start
 			{
@@ -156,12 +195,21 @@ export class MailVetted implements INodeType {
 					'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 			},
 			{
-				displayName: 'Split Into Items',
-				name: 'split',
-				type: 'boolean',
-				default: true,
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: { show: { resource: ['batch'], operation: ['get'] } },
-				description: 'Whether to output one item per address (otherwise one item with an "emails" array)',
+				options: [
+					{
+						displayName: 'Split Into Items',
+						name: 'split',
+						type: 'boolean',
+						default: true,
+						description: 'Whether to output one item per address (otherwise one item with an "emails" array)',
+					},
+				],
 			},
 		],
 	};
@@ -193,7 +241,7 @@ export class MailVetted implements INodeType {
 					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				// İkisi de aynı türden hatayı olduğu gibi geri verir (n8n-workflow); diğerleri API hatası sayılır.
+				// Re-throw our own operation errors as they are (with the item index); anything else is treated as an API error.
 				if (error instanceof NodeOperationError) {
 					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
 				}
@@ -211,15 +259,18 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 		return [await apiRequest.call(this, 'GET', '/verify', { email })];
 	}
 	if (resource === 'email' && operation === 'find') {
-		const extra = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 		const qs: IDataObject = {};
-		const fields: Array<[string, unknown]> = [
-			['full_name', this.getNodeParameter('fullName', i, '')],
-			['first_name', extra.firstName],
-			['last_name', extra.lastName],
-			['domain', this.getNodeParameter('domain', i, '')],
-			['company', extra.company],
-		];
+		const byFullName = this.getNodeParameter('nameMode', i, 'full') === 'full';
+		const byDomain = this.getNodeParameter('companyMode', i, 'domain') === 'domain';
+		const fields: Array<[string, unknown]> = byFullName
+			? [['full_name', this.getNodeParameter('fullName', i, '')]]
+			: [
+					['first_name', this.getNodeParameter('firstName', i, '')],
+					['last_name', this.getNodeParameter('lastName', i, '')],
+				];
+		fields.push(
+			byDomain ? ['domain', this.getNodeParameter('domain', i, '')] : ['company', this.getNodeParameter('company', i, '')],
+		);
 		for (const [key, value] of fields) {
 			const v = String(value ?? '').trim();
 			if (v) qs[key] = v;
@@ -242,7 +293,8 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 		if (!(id >= 0)) throw new NodeOperationError(this.getNode(), 'Batch ID must be a number.', { itemIndex: i });
 		const batch = await apiRequest.call(this, 'GET', `/batch/${id}`);
 		const emails = (batch.emails as IDataObject[]) || [];
-		if (!this.getNodeParameter('split', i, true)) return [{ ...batch, emails }];
+		const options = this.getNodeParameter('options', i, {}) as IDataObject;
+		if (options.split === false) return [{ ...batch, emails }];
 		const { emails: _drop, ...info } = batch;
 		void _drop;
 		return emails.map((e) => ({ ...e, batch_id: info.id, batch_status: info.status, catch_all_final: info.catch_all_final }));

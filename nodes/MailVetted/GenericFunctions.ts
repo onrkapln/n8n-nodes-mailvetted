@@ -9,8 +9,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError } from 'n8n-workflow';
 
-// package.json sürümüyle aynı olmalı (test kontrol eder). Sunucu bu başlıkla isteği "n8n" kaynağı olarak kaydeder.
-export const VERSION = '1.0.2';
+// Must match the package.json version (checked by a test). The server uses this header to record requests as coming from n8n.
+export const VERSION = '1.0.3';
 export const CLIENT_HEADER = `n8n/${VERSION}`;
 export const DEFAULT_BASE_URL = 'https://mailvetted.com';
 
@@ -72,7 +72,7 @@ export function apiError(ctx: Context, status: number, data: IDataObject | undef
 	});
 }
 
-// Adresler dizi, tek metin ya da karışık gelebilir: virgül / satır / noktalı virgül / boşluktan ayır.
+// Addresses may come as an array, a single text or a mix: split on commas, new lines, semicolons and spaces.
 export function splitEmails(value: unknown): string[] {
 	const items = Array.isArray(value) ? value : [value];
 	const out: string[] = [];
@@ -85,12 +85,12 @@ export function splitEmails(value: unknown): string[] {
 	return out;
 }
 
-// Catch-all ikinci kontrolü bitmemiş batch'in sonuçları değişebilir: tetikleyici onu bir sonraki yoklamaya bırakır.
+// Results of a batch whose second catch-all check is not final may still change: the trigger leaves it for a later poll.
 export function finishedBatches(rows: IDataObject[]): IDataObject[] {
 	return rows.filter((b) => b.catch_all_final !== false);
 }
 
-// Tetikleyici: daha önce görülmeyen batch'ler (numara sırası değil küme; geç biten catch-all batch'i kaçmasın).
+// Trigger: batches not seen before (a set rather than "highest id", so a batch that finishes its catch-all check late is not missed).
 export const SEEN_LIMIT = 500;
 
 export function pickNew(rows: IDataObject[], seen: number[]): { fresh: IDataObject[]; seen: number[] } {

@@ -1,2 +1,2 @@
-// n8n düğümleri package.json "n8n" alanından yükler; bu dosya sadece "main" boş kalmasın diye.
+// n8n loads the nodes from the "n8n" field in package.json; this file only exists so that "main" is not empty.
 module.exports = {};
